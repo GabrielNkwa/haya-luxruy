@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
+import { ArrowRight, Search } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Contact } from "../components/store/Contact";
 import { ProductCard } from "../components/store/ProductCard";
+import { Stage } from "../components/store/Stage";
 import { EmptyShop, ErrorNotice } from "../components/store/Notices";
 import { CATEGORIES } from "../config";
-import { categoryLabel } from "../lib/format";
+import { categoryLabel, mediaUrl, naira } from "../lib/format";
 import type { Product } from "../types";
 
 interface Props { products: Product[] | null; error: string; load: () => void }
@@ -40,7 +42,9 @@ export default function Home({ products, error, load }: Props) {
     }, { replace: true, preventScrollReset: true });
   }
 
-  const featured = products?.filter((p) => p.featured).slice(0, 4) ?? [];
+  const picked = products?.filter((p) => p.featured) ?? [];
+  const featured = (picked.length > 0 ? picked : products ?? []).slice(0, 6);
+  const latest = [...(products ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).filter((p) => !featured.includes(p)).slice(0, 4);
   const used = CATEGORIES.filter((c) => c.id === category || products?.some((p) => p.category === c.id));
   const shown = products?.filter(
     (p) =>
@@ -50,28 +54,54 @@ export default function Home({ products, error, load }: Props) {
 
   return (
     <>
-      <section className="hero">
-        <div className="wrap hero-inner">
-          <img src="/brand/logo.png" alt="" width={489} height={512} />
-          <div>
-            <h1>Carefully curated jewelry and accessories</h1>
-            <p>Non-tarnish, high quality pieces in stylish designs. Choose what you like and order on WhatsApp from Lugbe, Abuja.</p>
-            <Link className="btn" to={{ hash: "shop", search: params.toString() }}>See the collection</Link>
-          </div>
+      <section className="intro">
+        <div className="wrap">
+          <h1>Carefully curated <span>jewelry and accessories</span></h1>
+          <p>Non-tarnish, high quality pieces in stylish designs. Order on WhatsApp from Lugbe, Abuja.</p>
+          <label className="search">
+            <Search size={20} aria-hidden="true" />
+            <span className="sr-only">Search products</span>
+            <input type="search" placeholder="Search sets, earrings, bracelets" value={query}
+              onChange={(e) => setParam("q", e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && document.getElementById("shop")?.scrollIntoView()} />
+          </label>
+          {used.length > 0 && (
+            <div className="tiles">
+              {used.map((c) => {
+                const cover = products?.find((p) => p.category === c.id)?.images[0];
+                return (
+                  <Link key={c.id} className="tile" to={{ hash: "shop", search: `?category=${c.id}` }}>
+                    {cover && <img src={mediaUrl(cover.thumb)} alt="" />}
+                    <span>{c.label}</span>
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
-      {featured.length > 0 && (
-        <section className="wrap section" aria-labelledby="featured-title">
-          <h2 id="featured-title">Featured</h2>
-          <ul className="grid">
-            {featured.map((p) => <ProductCard key={p.id} product={p} />)}
+      {featured.length > 0 && <Stage products={featured} />}
+
+      {latest.length > 0 && (
+        <section className="wrap section latest" aria-labelledby="latest-title">
+          <h2 id="latest-title">Latest arrivals</h2>
+          <ul>
+            {latest.map((p) => (
+              <li key={p.id}>
+                <Link to={`/product/${p.slug}`}>
+                  {p.images[0] && <img src={mediaUrl(p.images[0].thumb)} alt="" loading="lazy" />}
+                  <span><strong>{p.name}</strong>{naira(p.price)}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       )}
 
       <section className="wrap section" id="shop" aria-labelledby="shop-title">
-        <h2 id="shop-title">Shop</h2>
+        <h2 id="shop-title">Explore <span>Hayah Luxury</span></h2>
         {error && !products && <ErrorNotice message={error} retry={load} />}
         {!error && !products && (
           <>
@@ -93,12 +123,8 @@ export default function Home({ products, error, load }: Props) {
                   </button>
                 ))}
               </div>
-              <label className="search">
-                <span className="sr-only">Search products</span>
-                <input type="search" placeholder="Search products" value={query} onChange={(e) => setParam("q", e.target.value)} />
-              </label>
             </div>
-            <p className="sr-only" role="status">{shown.length} {shown.length === 1 ? "product" : "products"} shown</p>
+            <p className="count" role="status">{shown.length} {shown.length === 1 ? "product" : "products"}</p>
             {shown.length > 0 ? (
               <ul className="grid">
                 {shown.map((p) => <ProductCard key={p.id} product={p} />)}

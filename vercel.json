@@ -1,0 +1,9 @@
+{
+  "framework": "vite",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://hayah-luxury.hayah-luxury.workers.dev/api/:path*" },
+    { "source": "/media/:path*", "destination": "https://hayah-luxury.hayah-luxury.workers.dev/media/:path*" },
+    { "source": "/product/:slug", "destination": "https://hayah-luxury.hayah-luxury.workers.dev/product/:slug" },
+    { "source": "/((?!assets/|brand/).*)", "destination": "/index.html" }
+  ]
+}

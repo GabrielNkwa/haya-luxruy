@@ -9,7 +9,7 @@ async function api(req: Request, env: Env, path: string): Promise<Response> {
   // Browsers send Origin on every write. Refusing a foreign one blocks cross-site requests.
   if (method !== "GET" && method !== "HEAD") {
     const origin = req.headers.get("origin");
-    if (origin && new URL(origin).host !== req.headers.get("host")) throw new HttpError(403, "Request refused.");
+    if (origin && origin !== env.SITE_URL && new URL(origin).host !== req.headers.get("host")) throw new HttpError(403, "Request refused.");
   }
   if (path === "/api/products" && method === "GET") return listPublic(env);
   let m = path.match(/^\/api\/products\/([^/]+)\/enquiry$/);
@@ -37,7 +37,9 @@ export default {
       if (path.startsWith("/api/")) return await api(req, env, path);
       if (path.startsWith("/media/")) return await serve(env, path.slice("/media/".length));
       if (path.startsWith("/product/")) return await productPage(req, env, path.slice("/product/".length));
-      return env.ASSETS.fetch(req);
+      // Old workers.dev links lead to the site.
+      const { search } = new URL(req.url);
+      return Response.redirect(env.SITE_URL + path + search, 301);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       console.error(e);

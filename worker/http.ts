@@ -1,5 +1,6 @@
 export interface Env {
-  ASSETS: Fetcher;
+  /** The public site on Vercel, which forwards /api, /media and /product here. */
+  SITE_URL: string;
   MEDIA: R2Bucket;
   DATABASE_URL: string;
   JWT_SECRET: string;

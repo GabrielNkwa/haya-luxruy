@@ -7,6 +7,8 @@ import Home from "./Home";
 import ProductPage from "./ProductPage";
 import ContactPage from "./ContactPage";
 import NotFound from "./NotFound";
+import { WhatsAppIcon } from "../components/store/Icons";
+import { generalEnquiry, whatsappUrl } from "../lib/format";
 import "../styles/store.css";
 
 /** Top on a new page, saved position on back/forward, target element for #links. */
@@ -64,6 +66,11 @@ export default function Store() {
         </Routes>
       </main>
       <Footer />
+      {!pathname.startsWith("/product/") && (
+        <a className="float-wa" href={whatsappUrl(generalEnquiry)} target="_blank" rel="noopener">
+          <WhatsAppIcon size={20} /> WhatsApp us
+        </a>
+      )}
     </div>
   );
 }

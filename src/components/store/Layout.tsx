@@ -9,7 +9,10 @@ export function Header({ showWhatsApp }: { showWhatsApp: boolean }) {
       <div className="wrap">
         <Link className="brand" to="/">
           <img src="/brand/logo.png" alt="" width={489} height={512} />
-          <span>{SHOP.name}</span>
+          <span>
+            {SHOP.name}
+            <small>Jewelry | Accessories</small>
+          </span>
         </Link>
         <nav aria-label="Main">
           <Link to="/#shop">Shop</Link>

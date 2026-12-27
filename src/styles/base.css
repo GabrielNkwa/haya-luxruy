@@ -9,15 +9,15 @@
   --ink: #221d10;
   --muted: #6b6454;
   --danger: #a3271c;
-  --serif: "Bodoni Moda", "Didot", Georgia, serif;
-  --sans: "Jost", system-ui, sans-serif;
-  --radius: 4px;
+  --sans: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --serif: var(--sans); /* headings; one family, as on Highplux */
+  --radius: 12px;
   --wrap: 1180px;
   color-scheme: light;
 }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--white); color: var(--ink); font: 400 1rem/1.6 var(--sans); }
-h1, h2, h3 { font-family: var(--serif); font-weight: 500; line-height: 1.15; margin: 0 0 .5em; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; line-height: 1.1; letter-spacing: -.025em; margin: 0 0 .5em; text-wrap: balance; }
 p { margin: 0 0 1em; }
 img { display: block; max-width: 100%; }
 a { color: var(--gold-ink); }
@@ -27,7 +27,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .6rem 1.4rem;
   border: 1px solid var(--gold); border-radius: var(--radius); background: var(--gold); color: var(--ink);
-  font-weight: 500; text-decoration: none; cursor: pointer;
+  font-weight: 700; text-decoration: none; cursor: pointer;
 }
 .btn:hover { background: #bb9430; }
 .btn:disabled { opacity: .55; cursor: default; }
