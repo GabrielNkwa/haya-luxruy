@@ -30,8 +30,9 @@
 .tile { display: flex; align-items: center; gap: .65rem; padding: .6rem; border-radius: 16px; background: linear-gradient(135deg, #e7c766, #b88f22); color: var(--ink); font-weight: 700; line-height: 1.15; text-decoration: none; box-shadow: var(--shadow); }
 .tile:nth-child(even) { background: linear-gradient(135deg, #f8edc6, #e4c873); }
 .tile img { width: 48px; height: 48px; flex: none; object-fit: cover; border-radius: 10px; border: 2px solid var(--white); }
+.tile i { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 10px; background: var(--white); }
 .tile span { flex: 1; min-width: 0; }
-.tile svg { display: none; flex: none; }
+.tile > svg { display: none; flex: none; }
 
 .stage { padding-block: 1.75rem 2.75rem; overflow: hidden; color: var(--white); border-radius: 28px 28px 0 0; background: radial-gradient(ellipse 70% 55% at 50% 85%, rgb(214 173 62 / .55), transparent), linear-gradient(160deg, var(--deep), #52400f); }
 .stage h2 { font-size: 1.6rem; }
@@ -128,7 +129,7 @@
   .brand img { width: 40px; }
   .tiles { display: flex; justify-content: center; flex-wrap: wrap; }
   .tile { min-width: 200px; }
-  .tile svg { display: block; }
+  .tile > svg { display: block; }
   .latest ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
   .how ol { grid-template-columns: repeat(3, 1fr); gap: 1rem; }

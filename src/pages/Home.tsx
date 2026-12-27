@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, Gem, Search } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Contact } from "../components/store/Contact";
 import { ProductCard } from "../components/store/ProductCard";
@@ -45,7 +45,6 @@ export default function Home({ products, error, load }: Props) {
   const picked = products?.filter((p) => p.featured) ?? [];
   const featured = (picked.length > 0 ? picked : products ?? []).slice(0, 6);
   const latest = [...(products ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).filter((p) => !featured.includes(p)).slice(0, 4);
-  const used = CATEGORIES.filter((c) => c.id === category || products?.some((p) => p.category === c.id));
   const shown = products?.filter(
     (p) =>
       (!category || p.category === category) &&
@@ -65,20 +64,18 @@ export default function Home({ products, error, load }: Props) {
               onChange={(e) => setParam("q", e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && document.getElementById("shop")?.scrollIntoView()} />
           </label>
-          {used.length > 0 && (
-            <div className="tiles">
-              {used.map((c) => {
-                const cover = products?.find((p) => p.category === c.id)?.images[0];
-                return (
-                  <Link key={c.id} className="tile" to={{ hash: "shop", search: `?category=${c.id}` }}>
-                    {cover && <img src={mediaUrl(cover.thumb)} alt="" />}
-                    <span>{c.label}</span>
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          <div className="tiles">
+            {CATEGORIES.map((c) => {
+              const cover = products?.find((p) => p.category === c.id)?.images[0];
+              return (
+                <Link key={c.id} className="tile" to={{ hash: "shop", search: `?category=${c.id}` }}>
+                  {cover ? <img src={mediaUrl(cover.thumb)} alt="" /> : <i aria-hidden="true"><Gem size={22} /></i>}
+                  <span>{c.label}</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              );
+            })}
+          </div>
         </div>
       </section>
 
@@ -117,7 +114,7 @@ export default function Home({ products, error, load }: Props) {
             <div className="filters">
               <div className="chips" role="group" aria-label="Category">
                 <button type="button" aria-pressed={!category} onClick={() => setParam("category", "")}>All</button>
-                {used.map((c) => (
+                {CATEGORIES.map((c) => (
                   <button key={c.id} type="button" aria-pressed={category === c.id} onClick={() => setParam("category", c.id)}>
                     {c.label}
                   </button>
