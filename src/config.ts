@@ -1,7 +1,7 @@
 export const SHOP = {
   name: "Hayah Luxury",
-  whatsapp: "2348160580050",
-  phoneDisplay: "0816 058 0050",
+  whatsapp: "2347014117565",
+  phoneDisplay: "0701 411 7565",
   address: "Old Redeem, behind Babangida Market, FHA Lugbe, Abuja",
   instagram: "https://www.instagram.com/hayah_luxuryy/",
   instagramHandle: "@hayah_luxuryy",
