@@ -23,7 +23,10 @@ export async function productPage(req: Request, env: Env, slug: string) {
     .on("meta[name=description]", { element: (e) => void e.setAttribute("content", description) })
     .on("meta[property]", {
       element: (e) => {
-        const value = values[e.getAttribute("property") ?? ""];
+        const property = e.getAttribute("property") ?? "";
+        // index.html describes the logo image; those details are wrong for a product photo.
+        if (photo && property.startsWith("og:image:")) return void e.remove();
+        const value = values[property];
         if (value) e.setAttribute("content", value);
       },
     })
