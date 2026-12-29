@@ -63,7 +63,9 @@
 .adm-tools { display: grid; grid-template-columns: repeat(3, 1fr); }
 .adm-tools button { min-height: 44px; display: grid; place-items: center; background: var(--white); border: 1px solid var(--line); cursor: pointer; }
 .adm-tools button:disabled { opacity: .35; cursor: default; }
-.adm-add { width: 100%; margin-bottom: .5rem; }
+.adm-pickers { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .5rem; }
+.adm-add { flex: 1 1 130px; min-height: 48px; }
+@media (pointer: fine) { .adm-camera { display: none; } }
 .adm-add.is-off { opacity: .55; cursor: default; }
 .adm-add:focus-within { outline: 2px solid var(--gold-ink); outline-offset: 2px; }
 

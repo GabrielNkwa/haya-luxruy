@@ -25,6 +25,30 @@ const send = (method: string, data?: unknown): RequestInit => ({
   body: data === undefined ? undefined : JSON.stringify(data),
 });
 
+/** Mobile data drops often, so a failed upload is tried again before anyone is told. */
+async function retrying<T>(attempt: () => Promise<T>, tries = 3): Promise<T> {
+  for (let n = 1; ; n++) {
+    try {
+      return await attempt();
+    } catch (e) {
+      const passing = e instanceof ApiError && (e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 500);
+      if (!passing || n >= tries) throw e;
+      await new Promise((resolve) => setTimeout(resolve, n * 1500));
+    }
+  }
+}
+
+/** A request that stalls would otherwise block every upload queued behind it. */
+async function postPhoto(blob: Blob) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 60_000);
+  try {
+    return await call<{ key: string }>("/api/admin/media", { method: "POST", headers: { "content-type": blob.type }, body: blob, signal: stop.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const api = {
   products: () => call<{ products: Product[] }>("/api/products").then((r) => r.products),
   product: (slug: string) => call<{ product: Product }>(`/api/products/${encodeURIComponent(slug)}`).then((r) => r.product),
@@ -40,6 +64,5 @@ export const api = {
   createProduct: (p: ProductInput) => call<{ product: Product }>("/api/admin/products", send("POST", p)).then((r) => r.product),
   updateProduct: (id: string, p: ProductInput) => call<{ product: Product }>(`/api/admin/products/${id}`, send("PUT", p)).then((r) => r.product),
   deleteProduct: (id: string) => call<void>(`/api/admin/products/${id}`, send("DELETE")),
-  uploadPhoto: (blob: Blob) =>
-    call<{ key: string }>("/api/admin/media", { method: "POST", headers: { "content-type": blob.type }, body: blob }).then((r) => r.key),
+  uploadPhoto: (blob: Blob) => retrying(() => postPhoto(blob)).then((r) => r.key),
 };

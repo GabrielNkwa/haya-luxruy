@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { mediaUrl } from "../lib/format";
-import { checkFile, makeVariants } from "../lib/imageProcessing";
+import { checkFile, makeVariants, type Variants } from "../lib/imageProcessing";
 import type { ProductImage } from "../types";
 import { useSession } from "./session";
 
@@ -11,11 +11,16 @@ export const MAX_PHOTOS = 8;
 export interface Photo {
   id: string;
   name: string;
+  /** Empty until the photo has been resized. */
   preview: string;
   image?: ProductImage;
+  /** Kept only until the photo has been resized. */
   file?: File;
   error?: string;
 }
+
+// crypto.randomUUID is missing on older Android browsers, so slot ids are just counted.
+let slots = 0;
 
 export function usePhotos(initial: ProductImage[]) {
   const { fail } = useSession();
@@ -23,22 +28,43 @@ export function usePhotos(initial: ProductImage[]) {
     initial.map((image, i) => ({ id: image.key, name: `Photo ${i + 1}`, preview: mediaUrl(image.thumb), image })),
   );
   const [problems, setProblems] = useState<string[]>([]);
-  // One upload at a time: kinder to phone memory and to a slow connection.
-  const queue = useRef(Promise.resolve());
+  // Resizing and uploading each run one at a time, to spare phone memory and a slow connection.
+  // They are separate so every picked file is read soon, without waiting for the network.
+  const resizing = useRef(Promise.resolve());
+  const uploads = useRef(Promise.resolve());
+  const ready = useRef(new Map<string, Variants & { key?: string }>());
   const removed = useRef(new Set<string>());
   const urls = useRef<string[]>([]);
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
   const patch = (id: string, change: Partial<Photo>) => setPhotos((list) => list.map((p) => (p.id === id ? { ...p, ...change } : p)));
 
-  function upload(id: string, file: File) {
-    queue.current = queue.current.then(async () => {
+  function upload(id: string) {
+    uploads.current = uploads.current.then(async () => {
+      const v = ready.current.get(id);
+      if (!v || removed.current.has(id)) return;
+      try {
+        // Keep the first key, so a retry does not send the large photo twice.
+        v.key ??= await api.uploadPhoto(v.main);
+        const thumb = await api.uploadPhoto(v.thumb);
+        ready.current.delete(id);
+        patch(id, { image: { key: v.key, thumb } });
+      } catch (e) {
+        patch(id, { error: fail(e) });
+      }
+    });
+  }
+
+  function resize(id: string, file: File) {
+    resizing.current = resizing.current.then(async () => {
       if (removed.current.has(id)) return;
       try {
         const v = await makeVariants(file);
-        const key = await api.uploadPhoto(v.main);
-        const thumb = await api.uploadPhoto(v.thumb);
-        patch(id, { image: { key, thumb }, file: undefined });
+        ready.current.set(id, v);
+        const preview = URL.createObjectURL(v.thumb);
+        urls.current.push(preview);
+        patch(id, { preview, file: undefined });
+        upload(id);
       } catch (e) {
         patch(id, { error: fail(e) });
       }
@@ -53,26 +79,23 @@ export function usePhotos(initial: ProductImage[]) {
       const bad = checkFile(file);
       if (bad) rejected.push(bad);
       else if (photos.length + accepted.length >= MAX_PHOTOS) skipped++;
-      else {
-        const preview = URL.createObjectURL(file);
-        urls.current.push(preview);
-        accepted.push({ id: crypto.randomUUID(), name: file.name, preview, file });
-      }
+      else accepted.push({ id: `new-${++slots}`, name: file.name, preview: "", file });
     }
     if (skipped) rejected.push(`Only ${MAX_PHOTOS} photos fit. ${skipped} not added.`);
     setProblems(rejected);
     setPhotos((list) => [...list, ...accepted]);
-    accepted.forEach((p) => upload(p.id, p.file));
+    accepted.forEach((p) => resize(p.id, p.file));
   }
 
   function retry(p: Photo) {
-    if (!p.file) return;
     patch(p.id, { error: undefined });
-    upload(p.id, p.file);
+    if (p.file) resize(p.id, p.file);
+    else upload(p.id);
   }
 
   function remove(id: string) {
     removed.current.add(id);
+    ready.current.delete(id);
     setProblems([]);
     setPhotos((list) => list.filter((p) => p.id !== id));
   }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CATEGORIES } from "../config";
 import { api } from "../lib/api";
-import type { Category, Product, Status } from "../types";
+import type { Category, Product, ProductInput, Status } from "../types";
 import PhotoPicker from "./PhotoPicker";
 import { STATUSES, useLeaveGuard, useSession } from "./session";
 import { usePhotos } from "./usePhotos";
@@ -57,23 +57,47 @@ export default function ProductForm() {
   return <Fields product={product} onCreated={setSavedName} />;
 }
 
+// Android may reload the page while the camera or gallery is open. A new product's fields are
+// kept for the tab's lifetime so that does not wipe them.
+const DRAFT = "new-product-draft";
+
+function readDraft(): Partial<ProductInput> | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(DRAFT) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+function writeDraft(draft: ProductInput | null) {
+  try {
+    if (draft) sessionStorage.setItem(DRAFT, JSON.stringify(draft));
+    else sessionStorage.removeItem(DRAFT);
+  } catch {
+    // Storage can be blocked. The form still works without the draft.
+  }
+}
+
 function Fields({ product, onCreated }: { product: Product | null; onCreated: (name: string) => void }) {
   const { fail, dirty } = useSession();
   const guard = useLeaveGuard();
   const navigate = useNavigate();
-  const [name, setName] = useState(product?.name ?? "");
-  const [category, setCategory] = useState<Category | "">(product?.category ?? "");
-  const [price, setPrice] = useState(product?.price?.toString() ?? "");
-  const [description, setDescription] = useState(product?.description ?? "");
-  const [status, setStatus] = useState<Status>(product?.status ?? "available");
-  const [featured, setFeatured] = useState(product?.featured ?? false);
-  const picker = usePhotos(product?.images ?? []);
+  const [draft] = useState(() => (product ? null : readDraft()));
+  const from: Partial<ProductInput> = product ?? draft ?? {};
+  const [name, setName] = useState(from.name ?? "");
+  const [category, setCategory] = useState<Category | "">(from.category ?? "");
+  const [price, setPrice] = useState(from.price?.toString() ?? "");
+  const [description, setDescription] = useState(from.description ?? "");
+  const [status, setStatus] = useState<Status>(from.status ?? "available");
+  const [featured, setFeatured] = useState(from.featured ?? false);
+  const picker = usePhotos(from.images ?? []);
   const { photos, uploading, failed } = picker;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const snapshot = JSON.stringify([name, category, price, description, status, featured, photos.map((p) => p.image?.key ?? p.id)]);
-  const start = useRef(snapshot);
+  // A restored draft is unsaved work from the first moment.
+  const start = useRef(draft ? "" : snapshot);
   const changed = snapshot !== start.current;
   useEffect(() => {
     dirty.current = changed;
@@ -86,6 +110,18 @@ function Fields({ product, onCreated }: { product: Product | null; onCreated: (n
     return () => window.removeEventListener("beforeunload", warn);
   }, [changed, dirty]);
   useEffect(() => () => void (dirty.current = false), [dirty]);
+
+  useEffect(() => {
+    if (product || !changed) return;
+    writeDraft({
+      name, category: category as Category, price: /^\d+$/.test(price) ? Number(price) : null, description, status, featured,
+      images: photos.flatMap((p) => (p.image ? [p.image] : [])),
+    });
+  }, [product, changed, name, category, price, description, status, featured, photos]);
+  // Leaving the form inside the app drops the draft. A page reload skips this, so the draft survives.
+  useEffect(() => () => {
+    if (!product) writeDraft(null);
+  }, [product]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -106,6 +142,7 @@ function Fields({ product, onCreated }: { product: Product | null; onCreated: (n
       if (product) await api.updateProduct(product.id, input);
       else await api.createProduct(input);
       dirty.current = false;
+      if (!product) writeDraft(null);
       if (product) navigate("/admin", { state: { notice: `Saved ${input.name}.` } });
       else onCreated(input.name);
     } catch (err) {
@@ -117,6 +154,7 @@ function Fields({ product, onCreated }: { product: Product | null; onCreated: (n
   return (
     <form className="adm-form adm-narrow" onSubmit={submit} noValidate>
       <h1>{product ? "Edit product" : "Add product"}</h1>
+      {draft && <p className="adm-ok" role="status">Your unfinished product was restored. Check the photos before saving.</p>}
       <PhotoPicker {...picker} />
       <label>
         Name

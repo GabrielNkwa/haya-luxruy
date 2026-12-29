@@ -1,9 +1,12 @@
-import { ArrowLeft, ArrowRight, ImagePlus, Trash2 } from "lucide-react";
-import { ACCEPTED_TYPES } from "../lib/imageProcessing";
+import { ArrowLeft, ArrowRight, Camera, ImagePlus, Trash2 } from "lucide-react";
 import { MAX_PHOTOS, type usePhotos } from "./usePhotos";
 
 export default function PhotoPicker({ photos, problems, uploading, add, retry, remove, move }: ReturnType<typeof usePhotos>) {
   const full = photos.length >= MAX_PHOTOS;
+  const pick = (input: HTMLInputElement) => {
+    add(Array.from(input.files ?? []));
+    input.value = "";
+  };
   return (
     <fieldset className="adm-photos">
       <legend>Photos</legend>
@@ -13,7 +16,7 @@ export default function PhotoPicker({ photos, problems, uploading, add, retry, r
           {photos.map((p, i) => (
             <li key={p.id} className={p.error ? "is-error" : ""}>
               <div className="adm-frame">
-                <img src={p.preview} alt={`Photo ${i + 1}`} />
+                {p.preview && <img src={p.preview} alt={`Photo ${i + 1}`} />}
                 {i === 0 && <span className="adm-badge">Cover</span>}
                 {!p.image && !p.error && <span className="adm-busy">Uploading…</span>}
               </div>
@@ -37,14 +40,18 @@ export default function PhotoPicker({ photos, problems, uploading, add, retry, r
           ))}
         </ul>
       )}
-      <label className={`btn btn-ghost adm-add ${full ? "is-off" : ""}`}>
-        <ImagePlus size={18} aria-hidden="true" /> Add photos
-        <input type="file" className="sr-only" accept={ACCEPTED_TYPES.join(",")} multiple disabled={full}
-          onChange={(e) => {
-            add(Array.from(e.target.files ?? []));
-            e.target.value = "";
-          }} />
-      </label>
+      <div className="adm-pickers">
+        <label className={`btn btn-ghost adm-add ${full ? "is-off" : ""}`}>
+          <ImagePlus size={18} aria-hidden="true" /> Add photos
+          {/* "image/*" opens the gallery on Android. A list of types opens the file browser. */}
+          <input type="file" className="sr-only" accept="image/*" multiple disabled={full} onChange={(e) => pick(e.target)} />
+        </label>
+        {/* Newer Android galleries offer no camera, so it gets its own button on touch screens. */}
+        <label className={`btn btn-ghost adm-add adm-camera ${full ? "is-off" : ""}`}>
+          <Camera size={18} aria-hidden="true" /> Take photo
+          <input type="file" className="sr-only" accept="image/*" capture="environment" disabled={full} onChange={(e) => pick(e.target)} />
+        </label>
+      </div>
       <p className="adm-muted" role="status">
         {uploading ? `Uploading ${uploading} ${uploading === 1 ? "photo" : "photos"}. Wait before saving.` : ""}
       </p>
